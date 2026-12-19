@@ -36,7 +36,7 @@ public class OverlayService extends Service {
             public boolean onTouch(View v,MotionEvent e){WindowManager.LayoutParams p=(WindowManager.LayoutParams)panel.getLayoutParams();
                 if(e.getAction()==0){sx=e.getRawX();sy=e.getRawY();ox=p.x;oy=p.y;return true;}
                 if(e.getAction()==2){p.x=ox+(int)(e.getRawX()-sx);p.y=oy+(int)(e.getRawY()-sy);wm.updateViewLayout(panel,p);return true;}return true;}});
-        TextView hint=label("Touchpad — drag to move cursor",10);hint.setGravity(Gravity.CENTER);box.addView(hint);
+        TextView hint=label("Touchpad — drag to swipe screen",10);hint.setGravity(Gravity.CENTER);box.addView(hint);
         View pad=new View(this);GradientDrawable padBg=new GradientDrawable();padBg.setColor(0xFF263B55);padBg.setCornerRadius(dp(10));pad.setBackground(padBg);
         LinearLayout.LayoutParams pp=new LinearLayout.LayoutParams(dp(220),dp(112));pp.setMargins(0,dp(3),0,dp(5));box.addView(pad,pp);
         pad.setOnTouchListener(new View.OnTouchListener(){float lastX,lastY;
@@ -49,7 +49,7 @@ public class OverlayService extends Service {
                     ControlAccessibilityService.swipe(cursorX,cursorY,nx,ny,70);cursorX=nx;cursorY=ny;lastX=e.getX();lastY=e.getY();return true;
                 }return true;}});
         LinearLayout row=new LinearLayout(this);row.setOrientation(LinearLayout.HORIZONTAL);
-        row.addView(action("LEFT CLICK",0),weight());row.addView(action("RIGHT CLICK",1),weight());box.addView(row);
+        row.addView(action("LEFT CLICK",0),weight());row.addView(action("DOUBLE TAP",1),weight());box.addView(row);
         LinearLayout row2=new LinearLayout(this);row2.setOrientation(LinearLayout.HORIZONTAL);
         row2.addView(action("SCROLL ↑",2),weight());row2.addView(action("HIDE",3),weight());box.addView(row2);
         panel=box;WindowManager.LayoutParams p=new WindowManager.LayoutParams(-2,-2,WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE|WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,PixelFormat.TRANSLUCENT);p.gravity=Gravity.TOP|Gravity.RIGHT;p.x=dp(10);p.y=dp(90);wm.addView(panel,p);
@@ -58,7 +58,7 @@ public class OverlayService extends Service {
         if(a==3){stopSelf();return;}if(!ControlAccessibilityService.isConnected()){Toast.makeText(this,"Enable Pojav Control in Accessibility settings",Toast.LENGTH_SHORT).show();return;}
         DisplayMetrics d=metrics();if(!cursorReady){cursorX=d.widthPixels*.5f;cursorY=d.heightPixels*.5f;cursorReady=true;}
         if(a==0)ControlAccessibilityService.tap(cursorX,cursorY);
-        else if(a==1)ControlAccessibilityService.tap(cursorX,cursorY);
+        else if(a==1)ControlAccessibilityService.doubleTap(cursorX,cursorY);
         else ControlAccessibilityService.swipe(cursorX,cursorY,cursorX,cursorY-d.heightPixels*.12f,220);
     });return t;}
     private DisplayMetrics metrics(){DisplayMetrics d=new DisplayMetrics();wm.getDefaultDisplay().getRealMetrics(d);return d;}
