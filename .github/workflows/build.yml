@@ -1,0 +1,61 @@
+name: Definitive UI Android Build
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Android NDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: ndk;27.2.12479018
+
+      - name: Fetch AML dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p deps
+          git clone --depth 1 https://github.com/RusJJ/AndroidModLoader.git deps/AndroidModLoader
+          git clone --depth 1 https://github.com/AndroidModLoader/aml-psdk.git deps/aml-psdk
+
+      - name: Build 32-bit and 64-bit
+        shell: bash
+        run: |
+          set -euo pipefail
+          NDK_BUILD="$ANDROID_HOME/ndk/27.2.12479018/ndk-build"
+          "$NDK_BUILD" NDK_PROJECT_PATH=. APP_BUILD_SCRIPT=Android.mk NDK_APPLICATION_MK=Application.mk NDK_OUT=build/obj NDK_LIBS_OUT=build/libs NDK_DEBUG=0 -j2
+          mkdir -p artifacts
+          cp build/libs/armeabi-v7a/libDefinitiveUI.so artifacts/libDefinitiveUI32.so
+          cp build/libs/arm64-v8a/libDefinitiveUI.so artifacts/libDefinitiveUI64.so
+
+      - name: Package external texture directory
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p package/game/files/drezz/DEUI
+          cp -R assets/backgrounds package/game/files/drezz/DEUI/
+          mkdir -p package/game/files/drezz/DEUI/textures
+          cp -R assets/textures/MainMenu package/game/files/drezz/DEUI/textures/
+          cd package
+          zip -qr ../artifacts/DEUI-Textures.zip game
+
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: DefinitiveUI-Prototype
+          path: |
+            artifacts/libDefinitiveUI32.so
+            artifacts/libDefinitiveUI64.so
+            artifacts/DEUI-Textures.zip
+          if-no-files-found: error
+          retention-days: 30
