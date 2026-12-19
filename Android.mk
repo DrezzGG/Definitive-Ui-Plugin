@@ -2,7 +2,7 @@ LOCAL_PATH := $(call my-dir)
 
 include $(CLEAR_VARS)
 
-LOCAL_MODULE := DefinitiveUI
+LOCAL_MODULE := PojavControl
 LOCAL_CPP_EXTENSION := .cpp .cc
 
 AML_TEMPLATE_DIR := $(LOCAL_PATH)/deps/AndroidModLoader/template_of_mod
@@ -15,7 +15,8 @@ LOCAL_SRC_FILES := \
 
 LOCAL_C_INCLUDES += \
     $(AML_TEMPLATE_DIR) \
-    $(AML_PSDK_DIR)
+    $(AML_PSDK_DIR) \
+    $(LOCAL_PATH)/deps/json/include
 
 LOCAL_CPPFLAGS += -std=c++17 -O2 -DNDEBUG
 LOCAL_CFLAGS += -O2 -DNDEBUG
