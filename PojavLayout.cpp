@@ -41,7 +41,7 @@ bool SaveLayout(const char* path,Layout& layout,std::string& error){
   }
   root["mControlDataList"]=std::move(list);
   const std::string temp=std::string(path)+".tmp";
-  {std::ofstream out(temp,std::ios::binary|std::ios::trunc);if(!out){error="cannot create temporary layout file";return false;}out<<root.dump(2)<<'\\n';out.flush();if(!out){error="failed writing temporary layout file";return false;}}
+  {std::ofstream out(temp,std::ios::binary|std::ios::trunc);if(!out){error="cannot create temporary layout file";return false;}out << root.dump(2) << std::endl;out.flush();if(!out){error="failed writing temporary layout file";return false;}}
   if(std::rename(temp.c_str(),path)!=0){std::remove(temp.c_str());error="cannot replace layout file";return false;}
   layout.source=std::move(root);return true;
  }catch(const std::exception& ex){error=ex.what();return false;}
