@@ -1,26 +1,39 @@
 # Pojav Control
 
-GTA San Andreas Android AML plugin inspired by PojavLauncher's customizable keyboard controls.
+A GTA San Andreas Android AML plugin inspired by PojavLauncher's customizable on-screen keyboard controls.
 
 ## Identity
+
 - Mod: **Pojav Control**
-- Libraries: `libPojavControl32.so` and `libPojavControl64.so`
-- SAUtils integration target: **Pojav Control**
-- Layout path: `game/files/Custom Pojav Control/`
-- Format: original PojavLauncher CustomControls JSON v8
+- Native libraries: `libPojavControl32.so` and `libPojavControl64.so`
+- SAUtils tab: **Pojav Control**
+- Layout directory: `game/files/Custom Pojav Control/`
+- Layout format: original PojavLauncher CustomControls JSON v8
+- Configuration: no INI file
 
-## Version 0.2.0
-- AML plugin identity and dual-ABI NDK configuration.
-- Native JSON v8 parser using nlohmann/json.
-- Reads button names, up to four keycodes, dynamic position strings, opacity, colors, dimensions, toggle, swipe, passthrough, and display flags.
-- Validates field types, dimensions, collection sizes, and layout limits.
-- Reads drawer and joystick collection counts.
-- No INI configuration.
+## Version 0.3.0
 
-## Compatibility
-Only original Pojav JSON version 8 is accepted. Legacy conversion (versions 1–7 and versionless v1) is not implemented. Dynamic position expressions are evaluated by the portable runtime. Editor data operations and JSON persistence are implemented, but the visual in-game editor, overlay rendering, and GTA SA input adapter are still pending.
+- AML plugin bootstrap for armeabi-v7a and arm64-v8a.
+- Pojav JSON v8 parsing with validation and preservation of unknown root/button fields.
+- Dynamic position expression evaluation, including `dp()` and `px()`.
+- RenderWare/ImGui touch overlay for imported virtual buttons.
+- GLFW-to-GTA SA keyboard event adapter through the game's `LIB_InputEvent` event path.
+- Hold and toggle button behavior, with up to four keycodes per button.
+- In-game editor: add, clone, delete, rename, set keycode, adjust position/size/opacity, toggle state, and save/reload JSON.
+- SAUtils settings tab with editor, reload, and overlay actions.
+- Portable runtime tests for parsing, positioning, hold/toggle state, editor operations, and JSON persistence.
+- GitHub Actions builds both native ABIs and packages the sample layout.
 
-## Runtime
+## Current limitations
+
+- Only Pojav JSON version 8 is accepted; automatic conversion of legacy versions 1–7 is not implemented.
+- Button rendering and the common GLFW keyboard key map are implemented. Joystick and drawer rendering/editing are not implemented yet; their JSON data is preserved when saving.
+- Pojav special negative keycodes are not mapped.
+- The current ImGui touch path has not been validated for simultaneous multi-touch.
+- Menu-specific visibility and swipe/pass-through behavior still need further integration and device testing.
+
+## Layout path
+
 ```
 game/
 └── files/
@@ -28,19 +41,21 @@ game/
         └── default.json
 ```
 
-## Build outputs
-- `armeabi-v7a/libPojavControl32.so`
-- `arm64-v8a/libPojavControl64.so`
-- `Custom-Pojav-Control-JSON.zip`
+## Build artifacts
 
-## Roadmap
-1. JSON model and validation.
-2. Pojav-style rendering and multi-touch tracking.
-3. GTA SA input adapter.
-4. In-game editor and layout save/load.
-5. SAUtils settings integration.
+- `libPojavControl32.so` — armeabi-v7a
+- `libPojavControl64.so` — arm64-v8a
+- `Custom-Pojav-Control-JSON.zip` — sample layout package
+
+## Build
+
+Open the [GitHub Actions workflow](https://github.com/DrezzGG/Definitive-Ui-Plugin/actions/workflows/build.yml) and download the latest successful `PojavControl-Android` artifact.
 
 ## Credits
+
 - Author: Drezz
-- References: PojavLauncher, Android Mod Loader, AML PSDK
-- Credits: RusJJ, ChatGPT
+- PojavLauncher: JSON format and behavior reference
+- Android Mod Loader and AML PSDK
+- SAUtils
+- Dear ImGui and the RenderWare ImGui backend from [gtasa-android-plugins-base](https://github.com/kudanilll/gtasa-android-plugins-base)
+- RusJJ and ChatGPT
