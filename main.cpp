@@ -17,9 +17,8 @@ END_DEPLIST()
 
 namespace
 {
-    // Android GTA SA external game-files directory.
-    constexpr const char* kAssetRoot =
-        "/storage/emulated/0/Android/data/com.rockstargames.gtasa/files/drezz/DEUI";
+    // Relative to the GTA game root. No hard-coded Android/data path.
+    constexpr const char* kAssetRoot = "game/files/drezz/DEUI";
 
     RwTexture* g_background = nullptr;
     RwTexture* g_start = nullptr;
