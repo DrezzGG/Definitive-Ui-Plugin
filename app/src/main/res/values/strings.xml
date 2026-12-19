@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">Pojav Control</string>
+    <string name="accessibility_description">Allows Pojav Control to send touch gestures when you activate a control.</string>
+</resources>
