@@ -4,7 +4,8 @@
 #include <cctype>
 #include <cstdlib>
 #include <map>
-#include <string>\n#include <utility>
+#include <string>
+#include <utility>
 namespace pojav { namespace {
 class Expr {
  const std::string& s; std::size_t p=0; float density;
