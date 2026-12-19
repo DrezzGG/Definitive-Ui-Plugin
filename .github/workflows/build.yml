@@ -32,6 +32,16 @@ jobs:
           git clone --depth 1 https://github.com/AndroidModLoader/aml-psdk.git deps/aml-psdk
           curl -fL --retry 3 https://github.com/nlohmann/json/releases/download/v3.11.3/json.hpp -o deps/json/include/nlohmann/json.hpp
 
+      - name: Test portable layout and touch runtime
+        shell: bash
+        run: |
+          set -euo pipefail
+          g++ -std=c++17 -O2 -Wall -Wextra -Werror \
+            -I. -Ideps/json/include \
+            PojavLayout.cpp PojavRuntime.cpp tests/runtime_tests.cpp \
+            -o /tmp/pojav-runtime-tests
+          /tmp/pojav-runtime-tests
+
       - name: Build both Android ABIs
         shell: bash
         run: |
