@@ -29,7 +29,7 @@ jobs:
           import re, sys, csv
           source = Path('/tmp/txd_merger.pyw').read_text(encoding='utf-8')
           source = source.split('# -------------------- UI --------------------')[0]
-          source = '\\n'.join(line for line in source.splitlines() if not line.startswith(('import tkinter', 'from tkinter')))
+          source = '\n'.join(line for line in source.splitlines() if not line.startswith(('import tkinter', 'from tkinter')))
           ns = {}
           exec(compile(source, 'txd_merger_core.py', 'exec'), ns)
           TxdFile = ns['TxdFile']
@@ -65,7 +65,7 @@ jobs:
           with open('assets/texture_manifest.csv','w',newline='',encoding='utf-8') as f:
               writer=csv.writer(f); writer.writerow(['archive','texture_name','width','height','png_path','format','depth','mipmaps']); writer.writerows(records)
           with open('/tmp/txd-export-failures.txt','w',encoding='utf-8') as f:
-              for row in failures: f.write(' | '.join(map(str,row))+'\\n')
+              for row in failures: f.write(' | '.join(map(str,row))+'\n')
           print(f'TOTAL EXPORTED: {len(records)}; FAILED: {len(failures)}')
           if failures:
               sys.exit(2)
