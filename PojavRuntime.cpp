@@ -4,7 +4,7 @@
 #include <cctype>
 #include <cstdlib>
 #include <map>
-#include <string>
+#include <string>\n#include <utility>
 namespace pojav { namespace {
 class Expr {
  const std::string& s; std::size_t p=0; float density;
@@ -33,7 +33,7 @@ void Runtime::EmitKeys(const Button& b,bool down){if(!m_sink)return;for(int key:
 void Runtime::PressButton(int i){if(i<0||static_cast<std::size_t>(i)>=m_buttons.size())return;auto& b=m_buttons[i];if(b.toggle){m_toggleStates[i]=!m_toggleStates[i];EmitKeys(b,m_toggleStates[i]);}else EmitKeys(b,true);}
 void Runtime::ReleaseButton(int i){if(i<0||static_cast<std::size_t>(i)>=m_buttons.size())return;const auto& b=m_buttons[i];if(!b.toggle)EmitKeys(b,false);}
 void Runtime::PointerDown(int id,float x,float y){if(m_pointers.count(id))PointerUp(id);int hit=-1;for(std::size_t i=0;i<m_rects.size();++i)if(m_rects[i].Contains(x,y)){hit=static_cast<int>(i);break;}m_pointers[id]={hit};if(hit>=0)PressButton(hit);}
-void Runtime::PointerMove(int id,float x,float y){auto it=m_pointers.find(id);if(it==m_pointers.end())return;int next=-1;for(std::size_t i=0;i<m_rects.size();++i)if(m_buttons[i].swipeable&&m_rects[i].Contains(x,y)){next=static_cast<int>(i);break;}if(next==it->second.button)return;if(it->second.button>=0)ReleaseButton(it->second.button);it->second.button=next;if(next>=0)PressButton(next);}
+void Runtime::PointerMove(int id,float x,float y){auto it=m_pointers.find(id);if(it==m_pointers.end())return;if(it->second.button>=0&&!m_buttons[it->second.button].swipeable)return;int next=-1;for(std::size_t i=0;i<m_rects.size();++i)if(m_buttons[i].swipeable&&m_rects[i].Contains(x,y)){next=static_cast<int>(i);break;}if(next==it->second.button)return;if(it->second.button>=0)ReleaseButton(it->second.button);it->second.button=next;if(next>=0)PressButton(next);}
 void Runtime::PointerUp(int id){auto it=m_pointers.find(id);if(it==m_pointers.end())return;if(it->second.button>=0)ReleaseButton(it->second.button);m_pointers.erase(it);}
 void Runtime::CancelAll(){for(const auto& p:m_pointers)if(p.second.button>=0)ReleaseButton(p.second.button);m_pointers.clear();for(std::size_t i=0;i<m_toggleStates.size();++i)if(m_toggleStates[i]){EmitKeys(m_buttons[i],false);m_toggleStates[i]=false;}}
 }
