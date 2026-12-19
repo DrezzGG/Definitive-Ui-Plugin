@@ -1,154 +1,41 @@
 package com.drezz.pojavcontrol;
-
-import android.app.Activity;
-import android.content.Intent;
-import android.content.pm.ResolveInfo;
-import android.net.Uri;
-import android.os.Bundle;
-import android.provider.Settings;
-import android.view.Gravity;
-import android.view.View;
-import android.widget.Button;
-import android.widget.LinearLayout;
-import android.widget.ScrollView;
-import android.widget.TextView;
-import android.widget.Toast;
-import org.json.JSONArray;
-import org.json.JSONObject;
-import java.io.InputStream;
-import java.io.OutputStream;
-import java.nio.charset.StandardCharsets;
-import java.util.List;
-
-public class MainActivity extends Activity {
-    private LinearLayout root, keyList;
-    private static final String PREFS="layout_store", JSON_KEY="layout_v8";
-    private static final String DEFAULT_JSON="{\"version\":8,\"scaledAt\":100.0,\"mControlDataList\":[],\"mDrawerDataList\":[],\"mJoystickDataList\":[]}";
-    private JSONObject layout;
-
-    @Override protected void onCreate(Bundle state) {
-        super.onCreate(state);
-        try { layout=new JSONObject(getSharedPreferences(PREFS,MODE_PRIVATE).getString(JSON_KEY,DEFAULT_JSON)); }
-        catch(Exception e) { layout=parseDefault(); }
-        buildUi();
-    }
-    private JSONObject parseDefault(){try{return new JSONObject(DEFAULT_JSON);}catch(Exception e){return new JSONObject();}}
-
-    private void buildUi() {
-        ScrollView scroll=new ScrollView(this);
-        root=new LinearLayout(this); root.setOrientation(LinearLayout.VERTICAL);
-        root.setPadding(dp(20),dp(26),dp(20),dp(28)); root.setBackgroundColor(0xFF10141D);
-        scroll.addView(root); setContentView(scroll);
-
-        TextView title=text("POJAV CONTROL",27,0xFFFFFFFF); title.setTypeface(null,1); root.addView(title);
-        root.addView(text("Launcher  •  Virtual mouse  •  Pojav layout editor",13,0xFF9EADBF));
-
-        section("CONTROL CENTER");
-        addButton("Overlay permission",v->{
-            if(!Settings.canDrawOverlays(this)) startActivity(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,Uri.parse("package:"+getPackageName())));
-            else toast("Overlay permission active");
-        });
-        addButton("Accessibility gesture service",v->startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)));
-        addButton("Start virtual mouse overlay",v->{
-            if(!Settings.canDrawOverlays(this)){toast("Enable overlay permission first");startActivity(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,Uri.parse("package:"+getPackageName())));return;}
-            startForegroundService(new Intent(this,OverlayService.class)); toast("Virtual mouse started");
-        });
-        addButton("Stop overlay",v->stopService(new Intent(this,OverlayService.class)));
-
-        section("POJAV JSON V8 EDITOR");
-        keyList=new LinearLayout(this); keyList.setOrientation(LinearLayout.VERTICAL); root.addView(keyList);
-        refreshKeys();
-        addButton("＋ Add WASD + SPACE preset",v->addPreset());
-        addButton("Import Pojav JSON v8",v->{
-            Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT);i.setType("application/json");i.addCategory(Intent.CATEGORY_OPENABLE);startActivityForResult(i,71);
-        });
-        addButton("Export Pojav JSON v8",v->{
-            Intent i=new Intent(Intent.ACTION_CREATE_DOCUMENT);i.setType("application/json");i.putExtra(Intent.EXTRA_TITLE,"pojav-control-layout.json");startActivityForResult(i,72);
-        });
-
-        section("APP LAUNCHER");
-        addButton("Show installed apps",v->showApps());
-        TextView note=text("Important: Pojav JSON keycodes are intended for Pojav's own control engine. Android blocks ordinary apps from injecting hardware keyboard events into unrelated games. The overlay mouse uses Accessibility touch gestures, not a true HID mouse.",12,0xFFFFC66D);
-        LinearLayout.LayoutParams np=params(-1,-2);np.topMargin=dp(18);root.addView(note,np);
-        root.addView(text("v0.2.0 • Android 8.0+ • ARM32/ARM64",12,0xFF8292A7));
-    }
-
-    private void refreshKeys(){
-        keyList.removeAllViews();
-        JSONArray a=layout.optJSONArray("mControlDataList"); if(a==null){a=new JSONArray();try{layout.put("mControlDataList",a);}catch(Exception ignored){}}
-        if(a.length()==0){keyList.addView(text("No controls yet. Add the WASD preset or import a Pojav layout.",12,0xFF9EADBF));return;}
-        for(int i=0;i<a.length();i++){
-            JSONObject item=a.optJSONObject(i); if(item==null)continue;
-            final int index=i;
-            LinearLayout row=new LinearLayout(this);row.setGravity(Gravity.CENTER_VERTICAL);
-            TextView label=text(item.optString("name","Control")+"  •  key "+firstKey(item),14,0xFFFFFFFF);
-            row.addView(label,new LinearLayout.LayoutParams(0,dp(44),1));
-            Button remove=new Button(this);remove.setText("Remove");remove.setAllCaps(false);
-            remove.setOnClickListener(v->{removeControl(index);});
-            row.addView(remove);keyList.addView(row);
-        }
-    }
-    private String firstKey(JSONObject o){JSONArray k=o.optJSONArray("keycodes");return k==null||k.length()==0?"?":String.valueOf(k.optInt(0,-1));}
-    private void addPreset(){
-        JSONArray a=layout.optJSONArray("mControlDataList");
-        try{
-            if(a==null){a=new JSONArray();layout.put("mControlDataList",a);}
-            addKey(a,"W",87,"${margin} * 2 + ${width}","${bottom} - ${margin} * 3 - ${height} * 2");
-            addKey(a,"A",65,"${margin} * 2","${bottom} - ${margin} * 2 - ${height}");
-            addKey(a,"S",83,"${margin} * 2 + ${width}","${bottom} - ${margin} * 2 - ${height}");
-            addKey(a,"D",68,"${margin} * 4 + ${width} * 2","${bottom} - ${margin} * 2 - ${height}");
-            addKey(a,"SPACE",32,"${right} - ${margin} * 2 - ${width}","${bottom} - ${margin} * 2 - ${height}");
-            addKey(a,"SHIFT",340,"${right} - ${margin} * 4 - ${width} * 2","${bottom} - ${margin} * 2 - ${height}");
-            saveLayout();refreshKeys();toast("WASD preset added");
-        }catch(Exception e){toast("Could not add preset: "+e.getMessage());}
-    }
-    private void addKey(JSONArray a,String name,int code,String x,String y)throws Exception{
-        JSONObject o=new JSONObject();o.put("name",name);o.put("dynamicX",x);o.put("dynamicY",y);
-        JSONArray keys=new JSONArray();keys.put(code);keys.put(-1);keys.put(-1);keys.put(-1);o.put("keycodes",keys);
-        o.put("opacity",0.72);o.put("bgColor",1291845632);o.put("strokeColor",-1);o.put("strokeWidth",0.0);o.put("cornerRadius",8.0);
-        o.put("isToggle",false);o.put("displayInGame",true);o.put("displayInMenu",false);o.put("isSwipeable",false);o.put("passThruEnabled",false);
-        o.put("width",52.0);o.put("height",52.0);a.put(o);
-    }
-    private void removeControl(int index){
-        JSONArray old=layout.optJSONArray("mControlDataList");if(old==null)return;
-        JSONArray next=new JSONArray();for(int i=0;i<old.length();i++)if(i!=index)next.put(old.opt(i));
-        try{layout.put("mControlDataList",next);saveLayout();refreshKeys();}catch(Exception e){toast("Remove failed");}
-    }
-    private void saveLayout(){getSharedPreferences(PREFS,MODE_PRIVATE).edit().putString(JSON_KEY,layout.toString()).apply();}
-    private void showApps(){
-        Intent query=new Intent(Intent.ACTION_MAIN,null);query.addCategory(Intent.CATEGORY_LAUNCHER);
-        List<ResolveInfo> apps=getPackageManager().queryIntentActivities(query,0);
-        java.util.Collections.sort(apps,(a,b)->String.valueOf(a.loadLabel(getPackageManager())).compareToIgnoreCase(String.valueOf(b.loadLabel(getPackageManager()))));
-        section("INSTALLED APPS");
-        for(ResolveInfo app:apps){
-            final String pkg=app.activityInfo.packageName;
-            addButton(String.valueOf(app.loadLabel(getPackageManager())),v->{
-                Intent launch=getPackageManager().getLaunchIntentForPackage(pkg);
-                if(launch!=null)startActivity(launch);else toast("App cannot be launched");
-            });
-        }
-    }
-    @Override protected void onActivityResult(int request,int result,Intent data){
-        super.onActivityResult(request,result,data);if(result!=RESULT_OK||data==null||data.getData()==null)return;
-        try{
-            if(request==71){
-                String raw=read(data.getData());JSONObject parsed=new JSONObject(raw);
-                if(parsed.optInt("version",-1)!=8||parsed.optJSONArray("mControlDataList")==null)throw new Exception("Not a valid Pojav JSON v8 layout");
-                layout=parsed;saveLayout();refreshKeys();toast("Layout imported");
-            }else if(request==72){
-                OutputStream out=getContentResolver().openOutputStream(data.getData());
-                if(out==null)throw new Exception("Cannot open file");out.write((layout.toString(2)+"\n").getBytes(StandardCharsets.UTF_8));out.close();toast("Layout exported");
-            }
-        }catch(Exception e){toast("JSON error: "+e.getMessage());}
-    }
-    private String read(Uri u)throws Exception{
-        InputStream in=getContentResolver().openInputStream(u);if(in==null)throw new Exception("Cannot read file");
-        java.io.ByteArrayOutputStream b=new java.io.ByteArrayOutputStream();byte[] buf=new byte[4096];int n;while((n=in.read(buf))!=-1)b.write(buf,0,n);in.close();return new String(b.toByteArray(),StandardCharsets.UTF_8);
-    }
-    private void section(String s){TextView t=text(s,12,0xFF70B7FF);t.setTypeface(null,1);LinearLayout.LayoutParams p=params(-1,-2);p.topMargin=dp(25);p.bottomMargin=dp(8);root.addView(t,p);}
-    private void addButton(String s,View.OnClickListener l){Button b=new Button(this);b.setText(s);b.setAllCaps(false);b.setTextColor(-1);b.setBackgroundTintList(android.content.res.ColorStateList.valueOf(0xFF263449));b.setOnClickListener(l);LinearLayout.LayoutParams p=params(-1,dp(52));p.bottomMargin=dp(8);root.addView(b,p);}
-    private TextView text(String s,int z,int c){TextView t=new TextView(this);t.setText(s);t.setTextSize(z);t.setTextColor(c);return t;}
-    private LinearLayout.LayoutParams params(int w,int h){return new LinearLayout.LayoutParams(w,h);}
-    private int dp(float x){return (int)(x*getResources().getDisplayMetrics().density+0.5f);}
-    private void toast(String s){Toast.makeText(this,s,Toast.LENGTH_SHORT).show();}
+import android.app.*;import android.content.*;import android.content.pm.ResolveInfo;import android.net.Uri;import android.os.Bundle;import android.provider.Settings;import android.view.Gravity;import android.widget.*;import org.json.*;import java.io.*;import java.nio.charset.StandardCharsets;import java.util.*;
+public class MainActivity extends Activity{
+ private static final String PREFS="layout_store",JSON_KEY="layout_v8",DEF="{\"version\":8,\"scaledAt\":100.0,\"mControlDataList\":[],\"mDrawerDataList\":[],\"mJoystickDataList\":[]}";
+ private JSONObject layout;private LinearLayout root,list;private TextView summary;private Button lastButton;
+ public void onCreate(Bundle b){super.onCreate(b);getWindow().setStatusBarColor(0xFF101722);getWindow().setNavigationBarColor(0xFF101722);load();build();}
+ private void load(){try{layout=new JSONObject(getSharedPreferences(PREFS,0).getString(JSON_KEY,DEF));}catch(Exception e){layout=def();}}
+ private JSONObject def(){try{return new JSONObject(DEF);}catch(Exception e){return new JSONObject();}}
+ private void save(){getSharedPreferences(PREFS,0).edit().putString(JSON_KEY,layout.toString()).apply();}
+ private JSONArray controls(){JSONArray a=layout.optJSONArray("mControlDataList");if(a==null){a=new JSONArray();try{layout.put("mControlDataList",a);}catch(Exception e){}}return a;}
+ private JSONArray arr(String k){JSONArray a=layout.optJSONArray(k);return a==null?new JSONArray():a;}
+ private void build(){ScrollView sc=new ScrollView(this);root=new LinearLayout(this);root.setOrientation(1);root.setPadding(dp(18),dp(22),dp(18),dp(28));root.setBackgroundColor(0xFF101722);sc.addView(root);setContentView(sc);
+ TextView title=txt("POJAV CONTROL",26,0xFFFFFFFF);title.setTypeface(null,1);root.addView(title);root.addView(txt("CONTROL CENTER  /  ANDROID",11,0xFF76B7FF));summary=txt("",12,0xFFB8C7D9);root.addView(summary);
+ section("QUICK ACTIONS");pair("Launch Pojav","Installed apps",()->launchPojav(),()->showApps());pair("Start virtual mouse","Stop overlay",()->startMouse(),()->stopService(new Intent(this,OverlayService.class)));action("Overlay permission",()->{if(!Settings.canDrawOverlays(this))startActivity(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,Uri.parse("package:"+getPackageName())));else toast("Overlay permission enabled");});action("Accessibility setup",()->startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)));
+ section("LAYOUT WORKSPACE");pair("Add custom control","Full keyboard preset",()->addControl(),()->addPreset());pair("Import JSON v8","Export JSON v8",()->importJson(),()->exportJson());pair("Scale profile","Clear controls",()->editScale(),()->new AlertDialog.Builder(this).setMessage("Remove all controls?").setNegativeButton("Cancel",null).setPositiveButton("Clear",(d,w)->{try{layout.put("mControlDataList",new JSONArray());}catch(Exception e){}save();refresh();}).show());
+ section("CONTROL EDITOR");list=new LinearLayout(this);list.setOrientation(1);root.addView(list);action("＋ New custom control",()->addControl());TextView note=txt("JSON v8 preserves imported drawer and joystick objects. The source does not define their complete schemas, so this editor does not invent incompatible structures.\n\nVirtual mouse uses Accessibility touch gestures, not system HID mouse injection.",11,0xFF91A1B5);LinearLayout.LayoutParams np=lp(-1,-2);np.topMargin=dp(20);root.addView(note);refresh();}
+ private void refresh(){JSONArray a=controls();list.removeAllViews();summary.setText(a.length()+" controls  •  "+arr("mJoystickDataList").length()+" joysticks  •  "+arr("mDrawerDataList").length()+" drawers  •  JSON v8");if(a.length()==0)list.addView(txt("No controls. Import a Pojav layout or create one.",12,0xFF91A1B5));
+ for(int i=0;i<a.length();i++){JSONObject o=a.optJSONObject(i);if(o==null)continue;final int n=i;LinearLayout card=new LinearLayout(this);card.setOrientation(1);card.setPadding(dp(10),dp(8),dp(10),dp(8));card.setBackgroundColor(0xFF1B2737);LinearLayout.LayoutParams cp=lp(-1,-2);cp.bottomMargin=dp(7);list.addView(card,cp);LinearLayout row=new LinearLayout(this);row.setGravity(Gravity.CENTER_VERTICAL);card.addView(row);TextView name=txt(o.optString("name","Control"),15,-1);name.setTypeface(null,1);row.addView(name,new LinearLayout.LayoutParams(0,dp(40),1));Button edit=small("EDIT",()->editControl(n));row.addView(edit);card.addView(txt("Key "+keys(o)+"  •  "+o.optDouble("width",50)+"×"+o.optDouble("height",50)+"  •  opacity "+o.optDouble("opacity",1),11,0xFF9EADC0));LinearLayout ops=new LinearLayout(this);card.addView(ops);smallInto(ops,"Duplicate",()->duplicate(n));smallInto(ops,"Delete",()->remove(n));}}
+ private String keys(JSONObject o){JSONArray a=o.optJSONArray("keycodes");if(a==null)return "—";String s="";for(int i=0;i<a.length();i++){if(i>0)s+=",";s+=a.optInt(i,-1);}return s;}
+ private JSONObject base(String name,int code)throws Exception{JSONObject o=new JSONObject();o.put("name",name);o.put("dynamicX","\u0024{right} - \u0024{margin} * 2 - \u0024{width}");o.put("dynamicY","\u0024{bottom} - \u0024{margin} * 2 - \u0024{height}");JSONArray k=new JSONArray();k.put(code);k.put(-1);k.put(-1);k.put(-1);o.put("keycodes",k);o.put("opacity",0.78);o.put("bgColor",1291845632);o.put("strokeColor",-1);o.put("strokeWidth",1.0);o.put("cornerRadius",8.0);o.put("isToggle",false);o.put("displayInGame",true);o.put("displayInMenu",false);o.put("isSwipeable",false);o.put("passThruEnabled",false);o.put("width",52.0);o.put("height",52.0);return o;}
+ private void addControl(){try{JSONObject o=base("NEW",69);controls().put(o);save();refresh();editControl(controls().length()-1);}catch(Exception e){toast("Create failed: "+e.getMessage());}}
+ private void addPreset(){String[][] k={{"W","87"},{"A","65"},{"S","83"},{"D","68"},{"SPACE","32"},{"SHIFT","340"},{"E","69"},{"Q","81"},{"ESC","256"},{"1","49"},{"2","50"},{"3","51"}};try{JSONArray a=controls();for(int i=0;i<k.length;i++){JSONObject o=base(k[i][0],Integer.parseInt(k[i][1]));o.put("dynamicX","\u0024{margin} * 2 + \u0024{width} * "+(i%4));o.put("dynamicY","\u0024{bottom} - \u0024{margin} * 2 - \u0024{height} * "+(2+i/4));a.put(o);}save();refresh();toast("Keyboard preset added");}catch(Exception e){toast("Preset error");}}
+ private void duplicate(int i){try{JSONObject o=new JSONObject(controls().getJSONObject(i).toString());o.put("name","Copy "+o.optString("name"));controls().put(o);save();refresh();}catch(Exception e){toast("Duplicate failed");}}
+ private void remove(int i){JSONArray old=controls(),next=new JSONArray();for(int x=0;x<old.length();x++)if(x!=i)next.put(old.opt(x));try{layout.put("mControlDataList",next);}catch(Exception e){}save();refresh();}
+ private void editControl(int i){JSONObject o=controls().optJSONObject(i);if(o==null)return;LinearLayout f=new LinearLayout(this);f.setPadding(dp(12),0,dp(12),0);f.setOrientation(1);ScrollView sc=new ScrollView(this);sc.addView(f);
+ EditText name=field(f,"Name",o.optString("name","Control")),keys=field(f,"Keycodes (up to 4, comma separated)",keys(o)),x=field(f,"Dynamic X",o.optString("dynamicX","0")),y=field(f,"Dynamic Y",o.optString("dynamicY","0")),w=field(f,"Width",String.valueOf(o.optDouble("width",50))),h=field(f,"Height",String.valueOf(o.optDouble("height",50))),op=field(f,"Opacity 0–1",String.valueOf(o.optDouble("opacity",.8))),color=field(f,"Background color integer",String.valueOf(o.optLong("bgColor",1291845632))),radius=field(f,"Corner radius",String.valueOf(o.optDouble("cornerRadius",8)));
+ CheckBox toggle=check(f,"Toggle",o.optBoolean("isToggle",false)),swipe=check(f,"Swipeable",o.optBoolean("isSwipeable",false)),game=check(f,"Show in game",o.optBoolean("displayInGame",true)),menu=check(f,"Show in menu",o.optBoolean("displayInMenu",false)),pass=check(f,"Pass through",o.optBoolean("passThruEnabled",false));
+ new AlertDialog.Builder(this).setTitle("Edit control "+(i+1)).setView(sc).setNegativeButton("Cancel",null).setNeutralButton("Duplicate",(d,b)->duplicate(i)).setPositiveButton("Save",(d,b)->{try{String[] parts=keys.getText().toString().split(",");if(parts.length>4)throw new Exception("Max 4 keycodes");JSONArray k=new JSONArray();for(String p:parts)if(!p.trim().isEmpty())k.put(Integer.parseInt(p.trim()));double ww=Double.parseDouble(w.getText().toString()),hh=Double.parseDouble(h.getText().toString()),oo=Double.parseDouble(op.getText().toString());if(ww<=0||hh<=0||oo<0||oo>1)throw new Exception("Invalid size/opacity");o.put("name",name.getText().toString());o.put("keycodes",k);o.put("dynamicX",x.getText().toString());o.put("dynamicY",y.getText().toString());o.put("width",ww);o.put("height",hh);o.put("opacity",oo);o.put("bgColor",Long.parseLong(color.getText().toString()));o.put("cornerRadius",Double.parseDouble(radius.getText().toString()));o.put("isToggle",toggle.isChecked());o.put("isSwipeable",swipe.isChecked());o.put("displayInGame",game.isChecked());o.put("displayInMenu",menu.isChecked());o.put("passThruEnabled",pass.isChecked());save();refresh();}catch(Exception e){toast("Invalid values: "+e.getMessage());}}).show();}
+ private EditText field(LinearLayout p,String hint,String val){EditText e=new EditText(this);e.setSingleLine(true);e.setText(val);e.setHint(hint);e.setTextSize(13);p.addView(e,lp(-1,dp(46)));return e;}private CheckBox check(LinearLayout p,String s,boolean v){CheckBox c=new CheckBox(this);c.setText(s);c.setTextColor(-1);c.setChecked(v);p.addView(c);return c;}
+ private void editScale(){EditText e=field(new LinearLayout(this),"Scale 1–500",String.valueOf(layout.optDouble("scaledAt",100)));new AlertDialog.Builder(this).setTitle("Layout scale").setView(e).setNegativeButton("Cancel",null).setPositiveButton("Save",(d,w)->{try{double v=Double.parseDouble(e.getText().toString());if(v<=0||v>500)throw new Exception();layout.put("scaledAt",v);save();refresh();}catch(Exception x){toast("Scale must be 1–500");}}).show();}
+ private void importJson(){Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT);i.setType("application/json");i.addCategory(Intent.CATEGORY_OPENABLE);startActivityForResult(i,71);}private void exportJson(){Intent i=new Intent(Intent.ACTION_CREATE_DOCUMENT);i.setType("application/json");i.putExtra(Intent.EXTRA_TITLE,"pojav-control-layout.json");startActivityForResult(i,72);}
+ protected void onActivityResult(int r,int c,Intent d){super.onActivityResult(r,c,d);if(c!=RESULT_OK||d==null||d.getData()==null)return;try{if(r==71){JSONObject j=new JSONObject(read(d.getData()));if(j.optInt("version",-1)!=8||j.optJSONArray("mControlDataList")==null)throw new Exception("Not Pojav JSON v8");layout=j;save();refresh();toast("Imported JSON v8");}else if(r==72){OutputStream o=getContentResolver().openOutputStream(d.getData());if(o==null)throw new Exception("Cannot write");o.write((layout.toString(2)+"\n").getBytes(StandardCharsets.UTF_8));o.close();toast("Exported JSON v8");}}catch(Exception e){toast("JSON error: "+e.getMessage());}}
+ private String read(Uri u)throws Exception{InputStream i=getContentResolver().openInputStream(u);if(i==null)throw new Exception("Cannot read");ByteArrayOutputStream b=new ByteArrayOutputStream();byte[] z=new byte[4096];int n;while((n=i.read(z))>0)b.write(z,0,n);i.close();return new String(b.toByteArray(),StandardCharsets.UTF_8);}
+ private void launchPojav(){String[] p={"net.kdt.pojavlaunch","net.kdt.pojavlaunch.debug","net.kdt.pojavlaunch.dev"};for(String s:p){Intent i=getPackageManager().getLaunchIntentForPackage(s);if(i!=null){startActivity(i);return;}}toast("Pojav not found. Open installed apps to select it.");}
+ private void showApps(){Intent q=new Intent(Intent.ACTION_MAIN,null);q.addCategory(Intent.CATEGORY_LAUNCHER);List<ResolveInfo>a=getPackageManager().queryIntentActivities(q,0);Collections.sort(a,(x,y)->String.valueOf(x.loadLabel(getPackageManager())).compareToIgnoreCase(String.valueOf(y.loadLabel(getPackageManager()))));String[] names=new String[a.size()];for(int i=0;i<a.size();i++)names[i]=String.valueOf(a.get(i).loadLabel(getPackageManager()));new AlertDialog.Builder(this).setTitle("Installed apps").setItems(names,(d,n)->{Intent i=getPackageManager().getLaunchIntentForPackage(a.get(n).activityInfo.packageName);if(i!=null)startActivity(i);}).setNegativeButton("Close",null).show();}
+ private void startMouse(){if(!Settings.canDrawOverlays(this)){startActivity(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,Uri.parse("package:"+getPackageName())));toast("Allow overlay permission first");return;}startForegroundService(new Intent(this,OverlayService.class));toast("Virtual mouse started");}
+ private void pair(String a,String b,Runnable x,Runnable y){LinearLayout r=new LinearLayout(this);root.addView(r);r.addView(button(a,x),new LinearLayout.LayoutParams(0,dp(48),1));r.addView(button(b,y),new LinearLayout.LayoutParams(0,dp(48),1));}
+ private void action(String s,Runnable r){Button b=button(s,r);LinearLayout.LayoutParams p=lp(-1,dp(46));p.bottomMargin=dp(6);root.addView(b,p);}private Button button(String s,Runnable r){Button b=new Button(this);b.setText(s);b.setTextSize(12);b.setAllCaps(false);b.setTextColor(-1);b.setBackgroundTintList(android.content.res.ColorStateList.valueOf(0xFF263B55));b.setOnClickListener(v->r.run());return b;}
+ private Button small(String s,Runnable r){Button b=button(s,r);b.setTextSize(10);b.setLayoutParams(lp(-2,dp(36)));return b;}private void smallInto(LinearLayout p,String s,Runnable r){p.addView(small(s,r),new LinearLayout.LayoutParams(0,dp(36),1));}
+ private void section(String s){TextView t=txt(s,11,0xFF70B7FF);t.setTypeface(null,1);LinearLayout.LayoutParams p=lp(-1,-2);p.topMargin=dp(20);p.bottomMargin=dp(7);root.addView(t,p);}private TextView txt(String s,int z,int c){TextView t=new TextView(this);t.setText(s);t.setTextSize(z);t.setTextColor(c);return t;}private LinearLayout.LayoutParams lp(int w,int h){return new LinearLayout.LayoutParams(w,h);}private int dp(float n){return (int)(n*getResources().getDisplayMetrics().density+.5f);}private void toast(String s){Toast.makeText(this,s,Toast.LENGTH_SHORT).show();}
 }
