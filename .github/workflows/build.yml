@@ -27,9 +27,10 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          mkdir -p deps/json/include/nlohmann
+          mkdir -p deps/json/include/nlohmann deps/sautils
           git clone --depth 1 https://github.com/RusJJ/AndroidModLoader.git deps/AndroidModLoader
           git clone --depth 1 https://github.com/AndroidModLoader/aml-psdk.git deps/aml-psdk
+          curl -fL --retry 3 https://raw.githubusercontent.com/AndroidModLoader/SAUtils/main/isautils.h -o deps/sautils/isautils.h
           git clone https://github.com/kudanilll/gtasa-android-plugins-base.git deps/gtasa-android-plugins-base
           git -C deps/gtasa-android-plugins-base checkout 9b0f47714f3206cbbb2ef5870f276c0fb21155f4
           git clone --depth 1 https://github.com/AndroidModLoader/SAUtils.git deps/SAUtils
