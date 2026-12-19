@@ -6,6 +6,7 @@
 #include <cstdio>
 #include <fstream>
 #include <string>
+#include <stdexcept>
 
 MYMODCFGNAME(net.drezz.pojavcontrol, PojavControl, 0.1.0, Drezz, net.drezz.pojavcontrol)
 
@@ -77,9 +78,9 @@ namespace
 
             int version = -1;
             ReadInteger(root, "version", version);
-            if (version < 1 || version > 8)
+            if (version != 8)
             {
-                logger->Print(LogP_Warn, "Unsupported Pojav layout version: %d", version);
+                logger->Print(LogP_Warn, "This bootstrap requires Pojav layout version 8; found: %d", version);
                 return false;
             }
 
