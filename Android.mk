@@ -9,7 +9,6 @@ LOCAL_SRC_FILES := \
     PojavLayout.cpp \
     PojavRuntime.cpp \
     deps/AndroidModLoader/template_of_mod/mod/logger.cpp \
-    deps/AndroidModLoader/template_of_mod/mod/config.cpp
 LOCAL_C_INCLUDES += \
     $(AML_TEMPLATE_DIR) \
     $(AML_PSDK_DIR) \
