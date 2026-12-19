@@ -12,7 +12,7 @@ A GTA San Andreas Android AML plugin project inspired by PojavLauncher's customi
 
 ## Pojav JSON compatibility
 
-The native loader reads the original PojavLauncher `CustomControls` object structure:
+The native loader currently targets the original PojavLauncher `CustomControls` version 8 object structure. Legacy layout conversion (versions 1–7, including versionless v1) is not implemented yet. The loader reads these root fields:
 
 - `version`
 - `scaledAt`
@@ -22,7 +22,7 @@ The native loader reads the original PojavLauncher `CustomControls` object struc
 
 Button data follows Pojav's `ControlData` fields, including `name`, `keycodes`, `dynamicX`, `dynamicY`, `isToggle`, `opacity`, colors, dimensions, and display flags.
 
-This bootstrap currently validates and inspects layout JSON. It does **not yet render the touch overlay, implement the editor, or translate touch events into GTA SA input**. Those are the next development stages; the first build is intended to establish the dual-ABI AML and JSON foundation.
+This bootstrap currently validates and inspects version 8 layout JSON only. It does **not yet render the touch overlay, implement the editor, or translate touch events into GTA SA input**. Those are the next development stages; the first build is intended to establish the dual-ABI AML and JSON foundation.
 
 ## Runtime directory
 
