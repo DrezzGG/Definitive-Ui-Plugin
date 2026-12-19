@@ -6,6 +6,7 @@
 #include <isautils.h>
 
 #include "PojavLayout.h"
+#include "isautils.h"
 #include "PojavRuntime.h"
 
 #include <algorithm>
@@ -38,6 +39,20 @@ namespace
     InputEventFn g_inputEvent = nullptr;
     ISAUtils* g_sautils = nullptr;
     pojav::Layout g_layout;
+ISAUtils* sautils = nullptr;
+bool g_controlsEnabled = true;
+int g_enableSettingId = -1;
+
+void OnEnableChanged(int, int newValue, void*)
+{
+    g_controlsEnabled = newValue != 0;
+    logger->Info("Pojav Control: enabled setting changed to %d", g_controlsEnabled ? 1 : 0);
+}
+
+void OnReloadLayout(uintptr_t)
+{
+    LoadPojavLayout();
+}
     bool g_overlayEnabled = true;
     bool g_editorOpen = false;
     bool g_layoutDirty = true;
