@@ -1,25 +1,26 @@
-# Pojav Control — Android launcher and layout editor
+# Pojav Control — Android control center
 
-Standalone Android app prototype for Pojav-style control layouts and touch gestures.
+Standalone Android launcher and Pojav JSON v8 layout editor.
 
-## Current prototype
-- Native launcher screen with a list of installed launchable apps.
-- Overlay permission flow and foreground floating panel.
-- Draggable overlay panel with a relative touchpad, tap, double-tap and swipe actions.
-- Pojav JSON v8 import/export through Android's Storage Access Framework.
-- Basic JSON v8 control editor: add a WASD + SPACE + SHIFT preset and remove controls.
-- Android 8.0+ (API 26), Java 17, universal APK target.
+## Included in 0.3.0
+- Dark control-center UI with quick launch and overlay actions.
+- Pojav package launch detection plus installed-app picker.
+- JSON v8 import/export using Android Storage Access Framework.
+- Control list editor: create, edit, duplicate and delete controls.
+- Editable keycodes (up to four), dynamic X/Y expressions, dimensions, opacity, background color, corner radius, toggle, swipeable, in-game/menu visibility and pass-through.
+- Keyboard preset with WASD, SPACE, SHIFT, E/Q, ESC and number keys.
+- Layout scale setting and safe preservation of imported drawer/joystick arrays.
+- Floating virtual-mouse panel: draggable header, relative touchpad, left click, long-press/right-click gesture, double tap, vertical scroll and adjustable sensitivity.
+- Android 8.0+ (API 26), target API 28, universal Java APK build.
 
-## Important platform boundary
-The Android app can export Pojav JSON v8 control definitions. Pojav's own input engine is responsible for translating those keycodes into game keyboard events when the layout is loaded by Pojav.
+## Compatibility boundary
+Pojav JSON v8 is consumed by Pojav's own input engine. This app edits and exports that layout format; it does not inject arbitrary keyboard events into other applications. Android Accessibility gestures provide tap, long-press and swipe-style mouse actions, but they are not a native HID mouse and cannot guarantee true 1:1 pointer behavior. For native mouse/keyboard events, integration inside Pojav or a hardware input bridge is required.
 
-For other apps, an ordinary non-root Android app cannot inject arbitrary hardware keyboard events or a true system-wide HID mouse. The floating mouse prototype uses AccessibilityService touch gestures (tap/double-tap/swipe), not native mouse move/right-click events. Compatibility depends on the target app and Android version. A true 1:1 keyboard/mouse experience requires a supported integration inside the target launcher/game or a separate hardware/input bridge.
+Imported joystick and drawer JSON objects are retained during import/export. Their complete schema is not defined by the checked-in C++ parser, so the app deliberately does not generate guessed structures.
 
 ## Build
 JDK 17 + Android SDK platform 35:
 `gradle --no-daemon assembleDebug`
 
-APK output:
+APK:
 `app/build/outputs/apk/debug/app-debug.apk`
-
-The original AML plugin sources and JSON v8 C++ parser/runtime remain on this branch as reference material; the standalone Android app is being developed separately from the existing `main` branch.
