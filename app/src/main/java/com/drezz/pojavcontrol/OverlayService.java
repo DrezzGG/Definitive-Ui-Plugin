@@ -4,13 +4,13 @@ import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.app.Service;
-import android.content.Context;
 import android.content.Intent;
 import android.graphics.Color;
 import android.graphics.PixelFormat;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Build;
 import android.os.IBinder;
+import android.util.DisplayMetrics;
 import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.View;
@@ -25,10 +25,8 @@ public class OverlayService extends Service {
     @Override public void onCreate() {
         super.onCreate();
         startForeground(41, makeNotification());
-        if (Build.VERSION.SDK_INT >= 26) {
-            windowManager = (WindowManager)getSystemService(WINDOW_SERVICE);
-            showPanel();
-        }
+        windowManager = (WindowManager)getSystemService(WINDOW_SERVICE);
+        showPanel();
     }
 
     private Notification makeNotification() {
@@ -36,10 +34,9 @@ public class OverlayService extends Service {
         if (Build.VERSION.SDK_INT >= 26) {
             NotificationChannel c = new NotificationChannel(channel, "Pojav Control", NotificationManager.IMPORTANCE_LOW);
             ((NotificationManager)getSystemService(NOTIFICATION_SERVICE)).createNotificationChannel(c);
+            return new Notification.Builder(this, channel).setContentTitle("Pojav Control active")
+                .setContentText("Floating touch controls are running").setSmallIcon(android.R.drawable.ic_media_play).build();
         }
-        if (Build.VERSION.SDK_INT >= 26) return new Notification.Builder(this, channel)
-            .setContentTitle("Pojav Control active").setContentText("Floating touch controls are running")
-            .setSmallIcon(android.R.drawable.ic_media_play).build();
         return new Notification.Builder(this).setContentTitle("Pojav Control active")
             .setSmallIcon(android.R.drawable.ic_media_play).build();
     }
@@ -66,7 +63,7 @@ public class OverlayService extends Service {
 
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.HORIZONTAL);
-        row.addView(control("◀", -1)); row.addView(control("▲", -1)); row.addView(control("▼", -1)); row.addView(control("▶", -1));
+        row.addView(control("◀", 3)); row.addView(control("▲", 4)); row.addView(control("▼", 5)); row.addView(control("▶", 6));
         box.addView(row);
         LinearLayout row2 = new LinearLayout(this);
         row2.setOrientation(LinearLayout.HORIZONTAL);
@@ -85,19 +82,22 @@ public class OverlayService extends Service {
 
     private View control(String name, int action) {
         TextView t = label(name, 12);
-        t.setGravity(Gravity.CENTER);
-        t.setPadding(dp(10), dp(9), dp(10), dp(9));
+        t.setGravity(Gravity.CENTER); t.setPadding(dp(10), dp(9), dp(10), dp(9));
         t.setBackgroundColor(0xFF30445E);
         LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, dp(42), 1);
-        p.setMargins(dp(2), dp(3), dp(2), dp(3));
-        t.setLayoutParams(p);
+        p.setMargins(dp(2), dp(3), dp(2), dp(3)); t.setLayoutParams(p);
         t.setOnClickListener(v -> {
-            int[] pos = new int[2]; t.getLocationOnScreen(pos);
-            float x = pos[0] + t.getWidth()/2f, y = pos[1] + t.getHeight()/2f;
-            if (action == 0) ControlAccessibilityService.tap(x, y);
-            else if (action == 1) ControlAccessibilityService.swipe(x, y, x + dp(90), y, 250);
-            else if (action == 2) stopSelf();
-            else ControlAccessibilityService.tap(x, y);
+            DisplayMetrics dm = new DisplayMetrics();
+            windowManager.getDefaultDisplay().getRealMetrics(dm);
+            float cx = dm.widthPixels * 0.50f, cy = dm.heightPixels * 0.55f;
+            if (action == 2) { stopSelf(); return; }
+            if (action == 0) ControlAccessibilityService.tap(cx, cy);
+            else if (action == 1) ControlAccessibilityService.swipe(cx, cy, cx + dm.widthPixels * 0.18f, cy, 250);
+            else {
+                float dx = (action == 3 ? -1 : action == 6 ? 1 : 0) * dm.widthPixels * 0.12f;
+                float dy = (action == 4 ? -1 : action == 5 ? 1 : 0) * dm.heightPixels * 0.12f;
+                ControlAccessibilityService.swipe(cx, cy, cx + dx, cy + dy, 180);
+            }
         });
         return t;
     }
