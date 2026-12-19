@@ -2,7 +2,7 @@
 #include <mod/logger.h>
 #include "PojavLayout.h"
 #include <string>
-MYMODCFGNAME(net.drezz.pojavcontrol, PojavControl, 0.2.0, Drezz, net.drezz.pojavcontrol)
+MYMOD(net.drezz.pojavcontrol, PojavControl, 0.2.0, Drezz)
 BEGIN_DEPLIST()
 ADD_DEPENDENCY_VER(net.rusjj.aml, 1.2)
 END_DEPLIST()
