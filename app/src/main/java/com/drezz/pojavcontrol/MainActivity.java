@@ -90,8 +90,9 @@ public class MainActivity extends Activity {
     }
     private String firstKey(JSONObject o){JSONArray k=o.optJSONArray("keycodes");return k==null||k.length()==0?"?":String.valueOf(k.optInt(0,-1));}
     private void addPreset(){
-        JSONArray a=layout.optJSONArray("mControlDataList");if(a==null){a=new JSONArray();layout.put("mControlDataList",a);}
+        JSONArray a=layout.optJSONArray("mControlDataList");
         try{
+            if(a==null){a=new JSONArray();layout.put("mControlDataList",a);}
             addKey(a,"W",87,"${margin} * 2 + ${width}","${bottom} - ${margin} * 3 - ${height} * 2");
             addKey(a,"A",65,"${margin} * 2","${bottom} - ${margin} * 2 - ${height}");
             addKey(a,"S",83,"${margin} * 2 + ${width}","${bottom} - ${margin} * 2 - ${height}");
