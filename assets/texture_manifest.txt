@@ -1,0 +1,7 @@
+Definitive UI - extracted texture assets
+Main Menu:
+- backgrounds/MainMenu.png
+- source/MainMenu.txd (15.36 MB; contains menu button textures)
+Supporting texture archive:
+- source/blip.txd (1.43 MB)
+map.txd (151 MB) is intentionally not committed: it exceeds GitHub's 100 MB per-file limit and is not required for the Main Menu port.
