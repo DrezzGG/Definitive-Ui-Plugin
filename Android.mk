@@ -7,6 +7,7 @@ AML_PSDK_DIR := $(LOCAL_PATH)/deps/aml-psdk
 LOCAL_SRC_FILES := \
     main.cpp \
     PojavLayout.cpp \
+    PojavRuntime.cpp \
     deps/AndroidModLoader/template_of_mod/mod/logger.cpp \
     deps/AndroidModLoader/template_of_mod/mod/config.cpp
 LOCAL_C_INCLUDES += \
