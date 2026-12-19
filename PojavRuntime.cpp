@@ -26,7 +26,12 @@ bool Position(const std::string& raw,const std::map<std::string,float>& vars,flo
 }
 Runtime::Runtime(KeySink sink):m_sink(std::move(sink)){}
 bool Runtime::Configure(const Layout& layout,float sw,float sh,float density,float marginDp){
- if(sw<=0||sh<=0||density<=0)return false;m_buttons=layout.buttons;m_rects.clear();m_toggleStates.assign(m_buttons.size(),false);m_pointers.clear();m_rects.reserve(m_buttons.size());
+ if (sw <= 0 || sh <= 0 || density <= 0) return false;
+ m_buttons = layout.buttons;
+ m_rects.clear();
+ m_toggleStates.assign(m_buttons.size(), false);
+ m_pointers.clear();
+ m_rects.reserve(m_buttons.size());
  for(const auto& b:m_buttons){float w=b.width*density,h=b.height*density;std::map<std::string,float> v={{"top",0},{"left",0},{"right",sw-w},{"bottom",sh-h},{"width",w},{"height",h},{"screen_width",sw},{"screen_height",sh},{"margin",marginDp*density},{"preferred_scale",layout.scaledAt}};float x=0,y=0;if(!Position(b.dynamicX,v,density,x)||!Position(b.dynamicY,v,density,y))return false;m_rects.push_back({x,y,x+w,y+h});}
  return true;
 }
