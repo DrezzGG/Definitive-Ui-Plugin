@@ -18,7 +18,7 @@ LOCAL_C_INCLUDES += \
     $(AML_PSDK_DIR) \
     $(LOCAL_PATH)/deps/json/include
 
-LOCAL_CPPFLAGS += -std=c++17 -O2 -DNDEBUG
+LOCAL_CPPFLAGS += -std=c++17 -O2 -DNDEBUG -fexceptions
 LOCAL_CFLAGS += -O2 -DNDEBUG
 LOCAL_LDLIBS += -llog
 
