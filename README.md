@@ -1,31 +1,26 @@
 # Pojav Control
 
-A GTA San Andreas Android AML plugin project inspired by PojavLauncher's customizable keyboard controls.
+GTA San Andreas Android AML plugin inspired by PojavLauncher's customizable keyboard controls.
 
-## Project identity
-
-- Mod name: Pojav Control
+## Identity
+- Mod: **Pojav Control**
 - Libraries: `libPojavControl32.so` and `libPojavControl64.so`
-- Settings integration target: SAUtils
-- Layout directory: `game/files/Custom Pojav Control/`
-- Layout format: PojavLauncher CustomControls JSON (version 8 target)
+- SAUtils integration target: **Pojav Control**
+- Layout path: `game/files/Custom Pojav Control/`
+- Format: original PojavLauncher CustomControls JSON v8
 
-## Pojav JSON compatibility
+## Version 0.2.0
+- AML plugin identity and dual-ABI NDK configuration.
+- Native JSON v8 parser using nlohmann/json.
+- Reads button names, up to four keycodes, dynamic position strings, opacity, colors, dimensions, toggle, swipe, passthrough, and display flags.
+- Validates field types, dimensions, collection sizes, and layout limits.
+- Reads drawer and joystick collection counts.
+- No INI configuration.
 
-The native loader currently targets the original PojavLauncher `CustomControls` version 8 object structure. Legacy layout conversion (versions 1–7, including versionless v1) is not implemented yet. The loader reads these root fields:
+## Compatibility
+Only original Pojav JSON version 8 is accepted. Legacy conversion (versions 1–7 and versionless v1) is not implemented. Dynamic position expressions are preserved but not evaluated yet. This stage does not yet render the overlay, inject GTA SA input, or provide the in-game editor.
 
-- `version`
-- `scaledAt`
-- `mControlDataList`
-- `mDrawerDataList`
-- `mJoystickDataList`
-
-Button data follows Pojav's `ControlData` fields, including `name`, `keycodes`, `dynamicX`, `dynamicY`, `isToggle`, `opacity`, colors, dimensions, and display flags.
-
-This bootstrap currently validates and inspects version 8 layout JSON only. It does **not yet render the touch overlay, implement the editor, or translate touch events into GTA SA input**. Those are the next development stages; the first build is intended to establish the dual-ABI AML and JSON foundation.
-
-## Runtime directory
-
+## Runtime
 ```
 game/
 └── files/
@@ -33,18 +28,19 @@ game/
         └── default.json
 ```
 
-No INI configuration is used.
-
-## Build
-
-GitHub Actions builds:
+## Build outputs
 - `armeabi-v7a/libPojavControl32.so`
 - `arm64-v8a/libPojavControl64.so`
+- `Custom-Pojav-Control-JSON.zip`
 
-It also packages the sample JSON layout.
+## Roadmap
+1. JSON model and validation.
+2. Pojav-style rendering and multi-touch tracking.
+3. GTA SA input adapter.
+4. In-game editor and layout save/load.
+5. SAUtils settings integration.
 
 ## Credits
-
 - Author: Drezz
 - References: PojavLauncher, Android Mod Loader, AML PSDK
 - Credits: RusJJ, ChatGPT
