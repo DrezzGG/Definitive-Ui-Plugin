@@ -1,44 +1,50 @@
-# Definitive UI Plugin
+# Pojav Control
 
-Native Android Mod Loader prototype for the GTA San Andreas main menu.
+A GTA San Andreas Android AML plugin project inspired by PojavLauncher's customizable keyboard controls.
 
-## Runtime asset directory
+## Project identity
 
-Install the texture folder under the GTA game directory:
+- Mod name: Pojav Control
+- Libraries: `libPojavControl32.so` and `libPojavControl64.so`
+- Settings integration target: SAUtils
+- Layout directory: `game/files/Custom Pojav Control/`
+- Layout format: PojavLauncher CustomControls JSON (version 8 target)
 
-`game/files/drezz/DEUI/`
+## Pojav JSON compatibility
 
-Expected structure:
+The native loader reads the original PojavLauncher `CustomControls` object structure:
+
+- `version`
+- `scaledAt`
+- `mControlDataList`
+- `mDrawerDataList`
+- `mJoystickDataList`
+
+Button data follows Pojav's `ControlData` fields, including `name`, `keycodes`, `dynamicX`, `dynamicY`, `isToggle`, `opacity`, colors, dimensions, and display flags.
+
+This bootstrap currently validates and inspects layout JSON. It does **not yet render the touch overlay, implement the editor, or translate touch events into GTA SA input**. Those are the next development stages; the first build is intended to establish the dual-ABI AML and JSON foundation.
+
+## Runtime directory
 
 ```
 game/
 └── files/
-    └── drezz/
-        └── DEUI/
-            ├── backgrounds/
-            │   └── MainMenu.png
-            └── textures/
-                └── MainMenu/
-                    ├── Start.png
-                    ├── Game.png
-                    ├── Settings.png
-                    └── Exit.png
+    └── Custom Pojav Control/
+        └── default.json
 ```
 
-The plugin loads these PNGs at runtime from the game directory. It does not use a hard-coded `Android/data` path and does not embed the textures inside the shared library.
-
-## Prototype scope
-
-- Draws the extracted background and four menu button textures on the title screen.
-- Uses the game's existing `MobileMenu::Render` and `IsMainMenuScreen` APIs.
-- Does not hook pause-menu rendering or HUD rendering.
-- Visual prototype only: native input/selection behavior remains owned by the game; exact placement requires an in-game check.
+No INI configuration is used.
 
 ## Build
 
-GitHub Actions builds `armeabi-v7a` and `arm64-v8a` AML libraries and packages the texture directory as `game/files/drezz/DEUI`.
+GitHub Actions builds:
+- `armeabi-v7a/libPojavControl32.so`
+- `arm64-v8a/libPojavControl64.so`
+
+It also packages the sample JSON layout.
 
 ## Credits
 
 - Author: Drezz
-- Credits: RusJJ, Android Mod Loader SDK, ChatGPT
+- References: PojavLauncher, Android Mod Loader, AML PSDK
+- Credits: RusJJ, ChatGPT
