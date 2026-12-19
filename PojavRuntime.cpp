@@ -1,6 +1,7 @@
 #include "PojavRuntime.h"
 #include <algorithm>
 #include <cmath>
+#include <cctype>
 #include <cstdlib>
 #include <map>
 #include <string>
