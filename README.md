@@ -18,7 +18,7 @@ GTA San Andreas Android AML plugin inspired by PojavLauncher's customizable keyb
 - No INI configuration.
 
 ## Compatibility
-Only original Pojav JSON version 8 is accepted. Legacy conversion (versions 1–7 and versionless v1) is not implemented. Dynamic position expressions are preserved but not evaluated yet. This stage does not yet render the overlay, inject GTA SA input, or provide the in-game editor.
+Only original Pojav JSON version 8 is accepted. Legacy conversion (versions 1–7 and versionless v1) is not implemented. Dynamic position expressions are evaluated by the portable runtime. Editor data operations and JSON persistence are implemented, but the visual in-game editor, overlay rendering, and GTA SA input adapter are still pending.
 
 ## Runtime
 ```
