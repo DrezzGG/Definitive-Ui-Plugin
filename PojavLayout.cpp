@@ -1,5 +1,6 @@
 #include "PojavLayout.h"
 #include <cmath>
+#include <cstdio>
 #include <fstream>
 #include <limits>
 #include <stdexcept>
@@ -21,4 +22,32 @@ bool count(const nlohmann::json&j,const char*k,std::size_t&n,std::string&e){auto
 }
 bool ParseLayout(const nlohmann::json&j,Layout&o,std::string&e){o=Layout{};if(!j.is_object()){e="layout root must be an object";return false;}o.source=j;auto v=j.find("version");if(v==j.end()||!v->is_number_integer()||v->get<int>()!=8){e="only Pojav JSON version 8 is supported";return false;}o.version=8;if(!num(j,"scaledAt",o.scaledAt)||o.scaledAt<=0||o.scaledAt>500){e="invalid scaledAt";return false;}auto a=j.find("mControlDataList");if(a!=j.end()){if(!a->is_array()||a->size()>256){e="mControlDataList invalid or exceeds 256 controls";return false;}o.buttons.reserve(a->size());for(std::size_t n=0;n<a->size();++n){Button b;if(!parseButton((*a)[n],b,e,n))return false;o.buttons.emplace_back(std::move(b));}}if(!count(j,"mDrawerDataList",o.drawerCount,e)||!count(j,"mJoystickDataList",o.joystickCount,e))return false;if(o.drawerCount>64||o.joystickCount>32){e="too many drawers or joysticks";return false;}return true;}
 bool LoadLayout(const char*p,Layout&o,std::string&e){std::ifstream f(p,std::ios::binary);if(!f){e=std::string("cannot open layout: ")+p;return false;}try{nlohmann::json j;f>>j;return ParseLayout(j,o,e);}catch(const std::exception&x){e=x.what();return false;}}
+
+bool SaveLayout(const char* path,Layout& layout,std::string& error){
+ try{
+  nlohmann::json root=layout.source.is_object()?layout.source:nlohmann::json::object();
+  root["version"]=8;root["scaledAt"]=layout.scaledAt;
+  nlohmann::json list=nlohmann::json::array();
+  for(const auto& b:layout.buttons){
+   nlohmann::json item=b.source.is_object()?b.source:nlohmann::json::object();
+   item["name"]=b.name;item["dynamicX"]=b.dynamicX;item["dynamicY"]=b.dynamicY;
+   item["keycodes"]=nlohmann::json::array({b.keycodes[0],b.keycodes[1],b.keycodes[2],b.keycodes[3]});
+   item["opacity"]=b.opacity;item["width"]=b.width;item["height"]=b.height;
+   item["strokeWidth"]=b.strokeWidth;item["cornerRadius"]=b.cornerRadius;
+   item["bgColor"]=b.bgColor;item["strokeColor"]=b.strokeColor;
+   item["isToggle"]=b.toggle;item["displayInGame"]=b.displayInGame;item["displayInMenu"]=b.displayInMenu;
+   item["isSwipeable"]=b.swipeable;item["passThruEnabled"]=b.passThrough;
+   list.push_back(std::move(item));
+  }
+  root["mControlDataList"]=std::move(list);
+  const std::string temp=std::string(path)+".tmp";
+  {std::ofstream out(temp,std::ios::binary|std::ios::trunc);if(!out){error="cannot create temporary layout file";return false;}out<<root.dump(2)<<'\\n';out.flush();if(!out){error="failed writing temporary layout file";return false;}}
+  if(std::rename(temp.c_str(),path)!=0){std::remove(temp.c_str());error="cannot replace layout file";return false;}
+  layout.source=std::move(root);return true;
+ }catch(const std::exception& ex){error=ex.what();return false;}
+}
+bool AddButton(Layout& layout,const Button& button){if(layout.buttons.size()>=256)return false;layout.buttons.push_back(button);return true;}
+bool CloneButton(Layout& layout,std::size_t index){if(index>=layout.buttons.size()||layout.buttons.size()>=256)return false;Button copy=layout.buttons[index];copy.source=nlohmann::json::object();copy.name="Copy of "+copy.name;copy.dynamicX="0.5 * ${screen_width}";copy.dynamicY="0.5 * ${screen_height}";layout.buttons.push_back(std::move(copy));return true;}
+bool RemoveButton(Layout& layout,std::size_t index){if(index>=layout.buttons.size())return false;layout.buttons.erase(layout.buttons.begin()+static_cast<std::ptrdiff_t>(index));return true;}
+
 }
