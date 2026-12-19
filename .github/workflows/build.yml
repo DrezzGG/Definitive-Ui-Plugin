@@ -30,6 +30,9 @@ jobs:
           mkdir -p deps/json/include/nlohmann
           git clone --depth 1 https://github.com/RusJJ/AndroidModLoader.git deps/AndroidModLoader
           git clone --depth 1 https://github.com/AndroidModLoader/aml-psdk.git deps/aml-psdk
+          git clone https://github.com/kudanilll/gtasa-android-plugins-base.git deps/gtasa-android-plugins-base
+          git -C deps/gtasa-android-plugins-base checkout 9b0f47714f3206cbbb2ef5870f276c0fb21155f4
+          git clone --depth 1 https://github.com/AndroidModLoader/SAUtils.git deps/SAUtils
           curl -fL --retry 3 https://github.com/nlohmann/json/releases/download/v3.11.3/json.hpp -o deps/json/include/nlohmann/json.hpp
 
       - name: Test portable layout and touch runtime
