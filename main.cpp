@@ -1,15 +1,13 @@
 #include <mod/amlmod.h>
 #include <mod/logger.h>
 
-#include <aml-psdk/game_sa/engine/MobileMenu.h>
-#include <aml-psdk/game_sa/engine/Sprite2d.h>
-#include <aml-psdk/game_sa/engine/RsGlobal.h>
-#include <aml-psdk/game_sa/utils/TextureUtils.h>
+#include <nlohmann/json.hpp>
 
 #include <cstdio>
-#include <cstring>
+#include <fstream>
+#include <string>
 
-MYMODCFGNAME(net.drezz.definitiveui, DefinitiveUI, 0.1.0, Drezz, net.drezz.definitiveui)
+MYMODCFGNAME(net.drezz.pojavcontrol, PojavControl, 0.1.0, Drezz, net.drezz.pojavcontrol)
 
 BEGIN_DEPLIST()
 ADD_DEPENDENCY_VER(net.rusjj.aml, 1.2)
@@ -17,102 +15,97 @@ END_DEPLIST()
 
 namespace
 {
-    // Relative to the GTA game root. No hard-coded Android/data path.
-    constexpr const char* kAssetRoot = "game/files/drezz/DEUI";
+    using json = nlohmann::json;
+    constexpr const char* kLayoutPath = "game/files/Custom Pojav Control/default.json";
 
-    RwTexture* g_background = nullptr;
-    RwTexture* g_start = nullptr;
-    RwTexture* g_game = nullptr;
-    RwTexture* g_settings = nullptr;
-    RwTexture* g_exit = nullptr;
-    bool g_loadAttempted = false;
-    bool g_assetsReady = false;
-
-    bool LoadTexture(RwTexture*& out, const char* relativePath, const char* textureName)
+    bool ReadInteger(const json& object, const char* key, int& output)
     {
-        char path[512]{};
-        std::snprintf(path, sizeof(path), "%s/%s", kAssetRoot, relativePath);
-        out = TextureUtils::LoadPNG(path, textureName, rwFILTERLINEAR);
-        if (!out)
-            logger->Print(LogP_Warn, "Texture load failed: %s", path);
-        return out != nullptr;
+        const auto it = object.find(key);
+        if (it == object.end() || !it->is_number_integer())
+            return false;
+        output = it->get<int>();
+        return true;
     }
 
-    void LoadMenuTextures()
+    void InspectControlList(const json& root, const char* key, const char* label)
     {
-        if (g_loadAttempted)
+        const auto it = root.find(key);
+        if (it == root.end() || !it->is_array())
+        {
+            logger->Print(LogP_Warn, "Pojav JSON: %s missing or invalid", key);
             return;
+        }
 
-        g_loadAttempted = true;
-        const bool bg = LoadTexture(g_background, "backgrounds/MainMenu.png", "DEUI_BACKGROUND");
-        const bool start = LoadTexture(g_start, "textures/MainMenu/Start.png", "DEUI_START");
-        const bool game = LoadTexture(g_game, "textures/MainMenu/Game.png", "DEUI_GAME");
-        const bool settings = LoadTexture(g_settings, "textures/MainMenu/Settings.png", "DEUI_SETTINGS");
-        const bool exit = LoadTexture(g_exit, "textures/MainMenu/Exit.png", "DEUI_EXIT");
+        logger->Info("Pojav JSON: %s=%u", label, static_cast<unsigned>(it->size()));
+        for (size_t i = 0; i < it->size(); ++i)
+        {
+            const json& item = (*it)[i];
+            if (!item.is_object())
+                continue;
 
-        g_assetsReady = bg && start && game && settings && exit;
-        logger->Info("Main Menu assets: background=%d start=%d game=%d settings=%d exit=%d",
-            bg, start, game, settings, exit);
+            std::string name = item.value("name", std::string("(unnamed)"));
+            if (key == std::string("mControlDataList"))
+            {
+                int keyCount = 0;
+                const auto keys = item.find("keycodes");
+                if (keys != item.end() && keys->is_array())
+                    keyCount = static_cast<int>(keys->size());
+
+                const bool toggle = item.value("isToggle", false);
+                const float opacity = item.value("opacity", 1.0f);
+                logger->Info("Control[%u]: name=%s keycodes=%d toggle=%d opacity=%.2f",
+                    static_cast<unsigned>(i), name.c_str(), keyCount, toggle ? 1 : 0, opacity);
+            }
+        }
     }
 
-    void DrawTexture(RwTexture* texture, float x, float y, float width, float height)
+    bool LoadPojavLayout()
     {
-        if (!texture)
-            return;
+        std::ifstream input(kLayoutPath, std::ios::binary);
+        if (!input.good())
+        {
+            logger->Print(LogP_Warn, "Pojav layout not found: %s", kLayoutPath);
+            return false;
+        }
 
-        CSprite2d sprite;
-        sprite.m_pTexture = texture;
-        sprite.Draw(x, y, width, height, CRGBA(255, 255, 255, 255));
-        sprite.m_pTexture = nullptr;
+        try
+        {
+            json root;
+            input >> root;
+            if (!root.is_object())
+                throw std::runtime_error("layout root is not an object");
+
+            int version = -1;
+            ReadInteger(root, "version", version);
+            if (version < 1 || version > 8)
+            {
+                logger->Print(LogP_Warn, "Unsupported Pojav layout version: %d", version);
+                return false;
+            }
+
+            logger->Info("Pojav Control: loaded JSON layout version %d", version);
+            InspectControlList(root, "mControlDataList", "buttons");
+            InspectControlList(root, "mDrawerDataList", "drawers");
+            InspectControlList(root, "mJoystickDataList", "joysticks");
+            return true;
+        }
+        catch (const std::exception& error)
+        {
+            logger->Error("Pojav JSON parse failed: %s", error.what());
+            return false;
+        }
     }
-
-    void DrawPrototypeMenu()
-    {
-        LoadMenuTextures();
-        if (!g_assetsReady)
-            return;
-
-        const float screenW = static_cast<float>(RsGlobal.maximumWidth);
-        const float screenH = static_cast<float>(RsGlobal.maximumHeight);
-        if (screenW <= 0.0f || screenH <= 0.0f)
-            return;
-
-        // Prototype layout: full-screen background and four original menu buttons.
-        DrawTexture(g_background, 0.0f, 0.0f, screenW, screenH);
-
-        const float buttonW = screenW * 0.22f;
-        const float buttonH = buttonW / 4.15f;
-        const float x = screenW * 0.73f;
-        const float firstY = screenH * 0.49f;
-        const float spacing = buttonH * 1.12f;
-
-        DrawTexture(g_start, x, firstY, buttonW, buttonH);
-        DrawTexture(g_game, x, firstY + spacing, buttonW, buttonH);
-        DrawTexture(g_settings, x, firstY + spacing * 2.0f, buttonW, buttonH);
-        DrawTexture(g_exit, x, firstY + spacing * 3.0f, buttonW, buttonH);
-    }
-}
-
-// Render only on the actual title/main-menu screen. Pause and in-game HUD are untouched.
-DECL_HOOK(void, MobileMenu__Render, MobileMenu* self)
-{
-    MobileMenu__Render(self);
-    if (!self || !self->IsMainMenuScreen())
-        return;
-
-    DrawPrototypeMenu();
 }
 
 ON_MOD_LOAD()
 {
-    logger->SetTag("DefinitiveUI");
-    logger->Info("Definitive UI prototype 0.1.0 loaded");
-    logger->Info("External assets: %s", kAssetRoot);
-    HOOK(MobileMenu__Render, MobileMenu::Render);
+    logger->SetTag("PojavControl");
+    logger->Info("Pojav Control 0.1.0 loaded");
+    logger->Info("Native ABI: %s", sizeof(void*) == 8 ? "arm64-v8a" : "armeabi-v7a");
+    LoadPojavLayout();
 }
 
 ON_MOD_UNLOAD()
 {
-    // AML unload is not guaranteed. Textures are intentionally kept alive for
-    // the lifetime of the game to avoid destroying resources during a render.
+    // No game-owned resources are allocated by this bootstrap build.
 }
