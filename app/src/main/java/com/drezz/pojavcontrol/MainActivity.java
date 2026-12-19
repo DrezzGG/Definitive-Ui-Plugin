@@ -75,7 +75,7 @@ public class MainActivity extends Activity {
 
     private void refreshKeys(){
         keyList.removeAllViews();
-        JSONArray a=layout.optJSONArray("mControlDataList"); if(a==null){a=new JSONArray();layout.put("mControlDataList",a);}
+        JSONArray a=layout.optJSONArray("mControlDataList"); if(a==null){a=new JSONArray();try{layout.put("mControlDataList",a);}catch(Exception ignored){}}
         if(a.length()==0){keyList.addView(text("No controls yet. Add the WASD preset or import a Pojav layout.",12,0xFF9EADBF));return;}
         for(int i=0;i<a.length();i++){
             JSONObject item=a.optJSONObject(i); if(item==null)continue;
